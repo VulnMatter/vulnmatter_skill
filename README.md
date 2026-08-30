@@ -1,6 +1,6 @@
 # Vuln Matter Skill
 
-A drop-in **skill** that teaches any AI coding agent (Claude, Claude Code, ChatGPT/Codex, or similar) how and when to query the [Vuln Matter](https://vulnmatter.com) vulnerability-intelligence API — and how to turn its output into a prioritized, plain-language remediation plan instead of raw JSON.
+A drop-in **skill** that teaches any AI coding agent (Claude, Claude Code, ChatGPT/Codex, or similar) how and when to query the [Vuln Matter](https://www.vulnmatter.com) vulnerability-intelligence API — and how to turn its output into a prioritized, plain-language remediation plan instead of raw JSON.
 
 > Install the skill, set an API key, keep coding normally. The agent brings up Vuln Matter findings when they're relevant, already prioritized and explained.
 
@@ -16,6 +16,7 @@ Not:
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Getting started: API key setup](#getting-started-api-key-setup)
 - [Configuration](#configuration)
 - [Usage](#usage)
   - [As an agent skill](#as-an-agent-skill)
@@ -131,7 +132,7 @@ trigger.
 
 ## Requirements
 
-- A Vuln Matter API key ([get one from Vuln Matter](https://vulnmatter.com)).
+- A Vuln Matter API key (request access from the official site: [https://www.vulnmatter.com](https://www.vulnmatter.com)).
 - Python 3 (standard library only — no `pip install` required) if you use `scripts/vulnmatter.py` directly.
 - An AI coding agent capable of reading repository-based instructions (Claude Code, Claude, ChatGPT/Codex, or any similar tool) if you want the skill behavior described in `SKILL.md`.
 
@@ -148,6 +149,48 @@ trigger.
 2. Set your API key as an environment variable (see [Configuration](#configuration)).
 
 3. Keep working normally — the agent will bring up Vuln Matter findings when a workflow in `SKILL.md` applies.
+
+## Getting started: API key setup
+
+Vuln Matter requires an API key for every API request. The skill and CLI both
+expect the key in:
+
+```text
+VULNMATTER_API_KEY
+```
+
+If you do not have a key yet, request access from the official Vuln Matter
+website:
+
+```text
+https://www.vulnmatter.com
+```
+
+LinkedIn can be used as an alternative contact channel for the official Vuln
+Matter team.
+
+Set the variable in your environment (examples use placeholders only):
+
+```powershell
+# Windows PowerShell
+$env:VULNMATTER_API_KEY = "your-api-key-here"
+```
+
+```bash
+# Linux / macOS
+export VULNMATTER_API_KEY="your-api-key-here"
+```
+
+```dotenv
+# Optional: only if your local tooling/agent loads .env files
+VULNMATTER_API_KEY=your-api-key-here
+```
+
+Security requirements:
+
+- Never commit API keys to this repository.
+- Never include API keys in pull requests, commits, logs, screenshots, or chat.
+- If you use `.env`, keep it local and git-ignored.
 
 ## Configuration
 
@@ -283,8 +326,9 @@ This table is a summary — see `SKILL.md`'s **Endpoint reference** section for 
 ## Security notes
 
 - The API key is read from the `VULNMATTER_API_KEY` environment variable — it is never hardcoded anywhere in this repository or written into a project by the skill.
-- **When it's checked**: lazily, right before the first Vuln Matter call of the session — after confirming there's something worth checking (manifests present, or a direct question, or a dependency change), never at session start regardless of context, and never silently. If missing, the agent mentions it once and moves on rather than blocking or repeating the notice.
+- **When it's checked**: lazily, right before the first Vuln Matter call of the session — after confirming there's something worth checking (manifests present, or a direct question, or a dependency change), never at session start regardless of context, and never silently. If missing, the agent explains onboarding once, preserves the original request intent, and resumes the pending Vuln Matter workflow after `VULNMATTER_API_KEY` is available.
 - The agent is instructed to never print the full key value in chat, logs, or command echoes.
+- The agent should never ask you to paste an API key into the conversation.
 - Never commit a key to source control. If you use a local `.env` file for development, make sure it's `.gitignore`d.
 - Example requests in code, docs, or chat should use a placeholder (`$VULNMATTER_API_KEY` or `<API_KEY>`) — never a real key.
 - If the key is missing or rejected, the agent is expected to say so plainly rather than silently presenting a code review as if a vulnerability check had happened.

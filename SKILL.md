@@ -76,6 +76,34 @@ the developer plainly, for example:
 Do not silently skip the security check and present a code review as if it
 included one.
 
+### Mandatory onboarding behavior when `VULNMATTER_API_KEY` is missing
+
+Before any Vuln Matter API call, check whether `VULNMATTER_API_KEY` is
+available in the environment.
+
+- **If it exists**: continue with the requested Vuln Matter workflow.
+- **If it is missing**:
+  1. Do not execute the API request.
+  2. Do not fail silently.
+  3. Briefly explain that Vuln Matter requires an API key.
+  4. Direct the user to request access from the official website:
+     `https://www.vulnmatter.com`
+  5. Mention LinkedIn only as an alternative way to contact the official
+     Vuln Matter team.
+  6. Explain that once obtained, the key must be set as
+     `VULNMATTER_API_KEY`.
+  7. Never ask the user to paste the API key in chat.
+  8. Never request, display, log, echo, expose, or store the user's Vuln
+     Matter API key in conversation output.
+  9. Never invent or generate an API key.
+  10. Preserve the original user intent.
+
+Preserving intent is required. If a user asked for vulnerability analysis,
+dependency review, CVE prioritization, or vendor/product research, keep that
+request as pending while onboarding is explained. After
+`VULNMATTER_API_KEY` becomes available, verify it and continue the original
+workflow automatically, without forcing the user to restate the request.
+
 ## When to use this skill
 
 This skill has three triggers. The first one is the point of installing it
@@ -405,11 +433,12 @@ already out of date and vulnerable?" — without having to ask.
    session start regardless of context, and not buried inside a failed
    HTTP call, but right here, as a cheap local check, at the one point
    where it's actually about to matter.
-   - **Not set**: say so once, in one line (e.g. "found dependency
-     manifests, but `VULNMATTER_API_KEY` isn't set, so I can't run the
-     Vuln Matter baseline check — let me know once it's configured"), then
-     continue with whatever the developer actually asked. Don't block their
-     task on it, and don't repeat the notice again this session.
+   - **Not set**: do not call the API. Briefly explain onboarding (Vuln Matter
+     needs `VULNMATTER_API_KEY`, request access at
+     `https://www.vulnmatter.com`, LinkedIn as alternate contact channel),
+     and keep the original task intent pending so the scan can resume
+     automatically once the variable is available. Don't repeat the same
+     notice on every turn.
    - **Set**: proceed to step 3.
 3. **Run workflow 1 in full** (extract versions, query Vuln Matter,
    correlate, prioritize) before or alongside answering whatever the
