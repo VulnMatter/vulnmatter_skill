@@ -1,0 +1,39 @@
+{
+  "name": "vulnmatter",
+  "displayName": "VulnMatter",
+  "version": "1.0.0",
+  "description": "Search, prioritize and explain vulnerabilities with VulnMatter: dependency checks, CVE lookups, top CVEs, trends, vendor/product research, threat activity and reports, through the VulnMatter MCP server.",
+  "author": {
+    "name": "VulnMatter",
+    "url": "https://vulnmatter.com"
+  },
+  "homepage": "https://vulnmatter.com",
+  "repository": "https://github.com/VulnMatter/vulnmatter_skill",
+  "keywords": [
+    "security",
+    "vulnerabilities",
+    "cve",
+    "epss",
+    "cisa-kev",
+    "dependencies",
+    "mcp"
+  ],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "VulnMatter API key",
+      "description": "Sent only to the VulnMatter MCP server. Request one at https://vulnmatter.com",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "vulnmatter": {
+      "type": "http",
+      "url": "https://mcp-vulnmatter.singularity-matter.com/mcp",
+      "headers": {
+        "X-API-Key": "${user_config.api_key}"
+      }
+    }
+  }
+}

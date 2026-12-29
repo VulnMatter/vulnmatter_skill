@@ -55,6 +55,17 @@ versions pulled from a manifest with no lockfile (e.g. a bare range in
 `package.json`) are flagged as approximate in the output rather than
 treated as a resolved version.
 
+`manifest` lists the packages without contacting Vuln Matter, so it needs no
+key. The plugin uses it to pass packages to the MCP server:
+
+```bash
+python3 scripts/vulnmatter.py manifest .
+```
+
+`scan` names the dependency files it can't read and the requirements that have
+no exact version. It exits with `3` when that left nothing to check, and with
+`1` when a request failed and the results are incomplete.
+
 The other subcommands are for a single lookup rather than a whole-project
 scan:
 

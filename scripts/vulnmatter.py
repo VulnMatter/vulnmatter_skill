@@ -8,6 +8,7 @@ automatically.
 
 Usage:
   vulnmatter.py scan [PATH] [--json] [--chunk-size N]
+  vulnmatter.py manifest [PATH]
   vulnmatter.py packages NAME==VERSION [NAME==VERSION ...]
   vulnmatter.py packages-bulk NAME==VERSION [NAME==VERSION ...]
   vulnmatter.py cve CVE_ID
@@ -24,7 +25,11 @@ directory) looking for dependency manifests across Python, Node/npm, and
 .NET projects, extracts concrete package/version pairs, batches them
 against Vuln Matter, and prints a priority-ordered list of what to update.
 
-Set VULNMATTER_API_KEY before running. Optionally set VULNMATTER_BASE_URL
+`manifest` is the offline half of `scan`: it prints the discovered packages
+as JSON without any network call or API key, so an agent can pass them to the
+Vuln Matter MCP server instead.
+
+Set VULNMATTER_API_KEY before running anything else. Optionally set VULNMATTER_BASE_URL
 to point at a self-hosted instance (defaults to https://api.vulnmatter.com).
 Only stdlib is used -- no pip install required.
 """
@@ -37,6 +42,14 @@ import urllib.request
 import urllib.error
 
 BASE_URL = os.environ.get("VULNMATTER_BASE_URL", "https://api.vulnmatter.com")
+
+# Dependency files we recognize but cannot parse. They are reported so that an
+# unsupported project is never mistaken for a clean one.
+UNSUPPORTED = {
+    "pyproject.toml", "Pipfile.lock", "uv.lock", "pnpm-lock.yaml", "Gemfile.lock",
+    "pom.xml", "build.gradle", "build.gradle.kts", "go.mod", "Cargo.lock",
+    "Cargo.toml", "composer.lock", "Directory.Packages.props",
+}
 
 # Directories never worth descending into when looking for manifests.
 SKIP_DIRS = {
@@ -138,18 +151,24 @@ def _walk_manifests(root):
 
 
 def _parse_requirements_txt(fp):
+    """Return (pinned, unpinned): exact versions, and names with no exact version."""
     pkgs = []
+    unpinned = []
     with open(fp, encoding="utf-8", errors="replace") as f:
         for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("-"):
+            line = re.sub(r"(^|\s)#.*$", "", line).strip().rstrip("\\").strip()
+            line = line.split(" --hash")[0].strip()
+            if not line or line.startswith("-"):
                 continue
             line = line.split(";")[0].strip()  # drop environment markers
+            line = re.sub(r"\s*==\s*", "==", line)
             m = re.match(r"^([A-Za-z0-9_.\-\[\]]+)==([A-Za-z0-9_.\-+]+)$", line)
             if m:
                 name = re.sub(r"\[.*\]", "", m.group(1))  # drop extras like package[extra]
                 pkgs.append((name, m.group(2)))
-    return pkgs
+            else:
+                unpinned.append(line)
+    return pkgs, unpinned
 
 
 def _parse_poetry_lock(fp):
@@ -201,6 +220,9 @@ def _parse_yarn_lock(fp):
     for line in lines:
         if line.startswith("#") or not line.strip():
             continue
+        if line.startswith("__metadata"):
+            pending_name = None
+            continue
         if not line[0].isspace() and line.rstrip().endswith(":"):
             header = line.rstrip().rstrip(":")
             first_spec = header.split(",")[0].strip().strip('"')
@@ -211,7 +233,7 @@ def _parse_yarn_lock(fp):
                 at_idx = first_spec.find("@")
             pending_name = first_spec[:at_idx] if at_idx > 0 else first_spec
         elif line.strip().startswith("version") and pending_name:
-            m = re.search(r'version\s+"?([0-9][^"\s]*)"?', line)
+            m = re.search(r'version:?\s+"?([0-9][^"\s]*)"?', line)
             if m:
                 pkgs.append((pending_name, m.group(1)))
             pending_name = None
@@ -239,8 +261,11 @@ def _parse_csproj(fp):
     pkgs = []
     with open(fp, encoding="utf-8", errors="replace") as f:
         content = f.read()
-    for m in re.finditer(r"<PackageReference\b([^/>]*)/?>", content):
+    for m in re.finditer(r"<PackageReference\b([^>]*?)(?:/>|>(.*?)</PackageReference>)", content, re.DOTALL):
         attrs = m.group(1)
+        child = re.search(r"<Version>\s*([^<\s]+)\s*</Version>", m.group(2) or "")
+        if child:
+            attrs += ' Version="%s"' % child.group(1)
         name_m = re.search(r'Include\s*=\s*"([^"]+)"', attrs)
         ver_m = re.search(r'Version\s*=\s*"([^"]+)"', attrs)
         if name_m and ver_m:
@@ -261,8 +286,19 @@ def _parse_packages_config(fp):
     return pkgs
 
 
-def discover_packages(root):
+def find_unsupported(root):
+    """Dependency files under root that this script cannot read."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
+        out.extend(os.path.join(dirpath, fn) for fn in filenames if fn in UNSUPPORTED)
+    return sorted(out)
+
+
+def discover_packages(root, unpinned=None):
     """Return a list of dicts: {name, version, ecosystem, source}.
+
+    Requirements with no exact version are appended to `unpinned` if given.
 
     Lockfiles/pinned manifests are preferred; package.json is only used as
     a last resort per-directory (skipped if a lockfile already supplied
@@ -276,7 +312,10 @@ def discover_packages(root):
     # First pass: lockfiles / pinned manifests (authoritative).
     for ecosystem, kind, fp in manifests:
         if kind == "requirements.txt":
-            for name, version in _parse_requirements_txt(fp):
+            pinned, loose = _parse_requirements_txt(fp)
+            if unpinned is not None:
+                unpinned.extend({"requirement": r, "source": fp} for r in loose)
+            for name, version in pinned:
                 found.append({"name": name, "version": version, "ecosystem": "python", "source": fp, "approximate": False})
         elif kind == "poetry.lock":
             for name, version in _parse_poetry_lock(fp):
@@ -380,9 +419,13 @@ def _cvss_best(item):
 
 
 def _priority_num(item):
+    """Priority as a number: 1 is the most urgent, 4 the least, 0 is unscored.
+    "1+" (exploited, CISA KEV) becomes 0.5 so it sorts ahead of 1."""
     val = item.get("priority")
     if val is None:
         val = (item.get("prioritizer") or {}).get("priority")
+    if str(val).strip() == "1+":
+        return 0.5
     try:
         return float(val)
     except (TypeError, ValueError):
@@ -420,7 +463,7 @@ def _sort_key(item):
     return (
         0 if _is_kev(item) else 1,                       # KEV first
         0 if (prio is not None and prio > 0) else 1,       # scored before unscored
-        -(prio or 0.0),
+        prio or 0.0,                                       # 1 before 4
         -_epss_num(item),
         -(cvss or 0.0),
     )
@@ -445,38 +488,66 @@ def cmd_scan(args):
     if rest:
         path = rest[0]
 
-    packages = discover_packages(path)
-    if not packages:
-        sys.stderr.write("No dependency manifests found under %s.\n" % os.path.abspath(path))
-        sys.exit(0)
-
+    unpinned = []
+    packages = discover_packages(path, unpinned)
+    unsupported = find_unsupported(path)
     findings = []
     notes = []
+    if unsupported:
+        notes.append("NOT checked, unsupported dependency file(s): %s" % ", ".join(unsupported))
+    if unpinned:
+        notes.append("NOT checked, no exact version: %s" % ", ".join(u["requirement"] for u in unpinned))
+    if not packages:
+        for note in notes:
+            sys.stderr.write("Note: %s\n" % note)
+        sys.stderr.write("No packages with a usable version found under %s. Nothing was checked.\n" % os.path.abspath(path))
+        sys.exit(3 if notes else 0)
+
+    incomplete = False
     for start in range(0, len(packages), chunk_size):
         chunk = packages[start:start + chunk_size]
         body = {"packages": [{"name": p["name"], "version": p["version"]} for p in chunk]}
-        response = _request("POST", "/v2/prioritizer/packages", body=body)
-        items, note = _extract_cve_items(response)
-        if note and note not in notes:
-            notes.append(note)
-        for item in items:
-            findings.append(item)
+        page = 1
+        while True:
+            try:
+                response = _request("POST", "/v2/prioritizer/packages",
+                                    params={"page": page, "per_page": 100}, body=body)
+            except SystemExit:
+                if not findings:
+                    raise
+                incomplete = True
+                break
+            items, note = _extract_cve_items(response)
+            if note and note not in notes:
+                notes.append(note)
+            findings.extend(items)
+            meta = response.get("meta") if isinstance(response, dict) else None
+            total_pages = (meta or {}).get("totalPages") or 1
+            if page >= total_pages:
+                break
+            page += 1
+        if incomplete:
+            notes.append("INCOMPLETE: a request failed, so only part of the packages was checked")
+            break
 
     findings.sort(key=_sort_key)
 
     if as_json:
         _print({
-            "packages_checked": len(packages),
+            "packages_found": len(packages),
+            "complete": not incomplete,
             "manifests_by_ecosystem": sorted({p["ecosystem"] for p in packages}),
             "findings": findings,
             "notes": notes,
         })
+        if incomplete:
+            sys.exit(1)
         return
 
     eco_counts = {}
     for p in packages:
         eco_counts[p["ecosystem"]] = eco_counts.get(p["ecosystem"], 0) + 1
-    print("Checked %d package(s) across %s." % (
+    print("Found %d package(s) to check across %s." % (
         len(packages),
         ", ".join("%s: %d" % (k, v) for k, v in sorted(eco_counts.items())),
     ))
@@ -513,12 +584,22 @@ def cmd_scan(args):
         print("   CVSS: %s | EPSS: %s | Vuln Matter priority: %s | published: %s" % (
             cvss if cvss is not None else "n/a",
             epss,
-            prio if prio is not None else "n/a",
+            "1+" if prio == 0.5 else (prio if prio else "not scored"),
             item.get("published", "n/a"),
         ))
         if desc:
             print("   %s" % desc)
         print()
+    if incomplete:
+        sys.exit(1)
+
+
+def cmd_manifest(args):
+    path = args[0] if args else "."
+    unpinned = []
+    packages = discover_packages(path, unpinned)
+    _print({"packages": packages, "unpinned": unpinned,
+            "unsupported_files": find_unsupported(path)})
 
 
 # ---------------------------------------------------------------------------
@@ -608,6 +689,7 @@ def cmd_trends(args):
 
 COMMANDS = {
     "scan": cmd_scan,
+    "manifest": cmd_manifest,
     "packages": cmd_packages,
     "packages-bulk": cmd_packages_bulk,
     "cve": cmd_cve,

@@ -593,7 +593,8 @@ determine remediation order. When Vuln Matter returns multiple signals,
 weigh them together:
 
 - **Vuln Matter priority** (`prioritizer.priority`) — the platform's own
-  composite signal.
+  composite signal. **Lower is more urgent**: `1+` (exploited) and `1` come
+  first, `4` comes last. `0` means not scored yet, not safe.
 - **CISA KEV status** (`prioritizer.cisa_kev`) — known to be actively
   exploited; treat as a strong signal to move something up regardless of
   CVSS.

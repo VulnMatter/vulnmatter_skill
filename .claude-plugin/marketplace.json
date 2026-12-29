@@ -1,0 +1,12 @@
+{
+  "name": "vulnmatter",
+  "owner": { "name": "VulnMatter", "url": "https://vulnmatter.com" },
+  "description": "VulnMatter plugins for Claude",
+  "plugins": [
+    {
+      "name": "vulnmatter",
+      "source": "./",
+      "description": "Vulnerability intelligence and prioritization through the VulnMatter MCP server"
+    }
+  ]
+}
