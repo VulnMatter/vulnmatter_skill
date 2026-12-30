@@ -4,7 +4,7 @@ description: Create a vulnerability report with VulnMatter. Use when the user as
 argument-hint: "<CVE-ID ...> | <topic>"
 ---
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results.
+Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results. Start from the code under "Put a list of CVEs in fixing order" in `${CLAUDE_PLUGIN_ROOT}/references/examples.md`.
 
 # Report
 

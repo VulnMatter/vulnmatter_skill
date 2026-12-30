@@ -4,7 +4,7 @@ description: Show vulnerability trends over time with VulnMatter. Use when the u
 argument-hint: "[24h | 7d | 30d | 90d] [severity | priority | vendor | ecosystem]"
 ---
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results.
+Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results. Start from the code under "Trend over time" in `${CLAUDE_PLUGIN_ROOT}/references/examples.md`.
 
 # Trends
 

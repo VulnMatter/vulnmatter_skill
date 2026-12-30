@@ -17,7 +17,7 @@ Rules for the code:
 4. There is no `fetch`, `require`, classes or generators. Plain functions, `await`, `Promise.all` and array methods work.
 5. Some errors come back with status 200 as `{ error, valid_options }`. Check for `error` before using the data.
 
-Example, a ranked list with short rows:
+Tested code for each common need is in [examples.md](./examples.md). The basic shape is this ranked list with short rows:
 
 ```js
 async () => {

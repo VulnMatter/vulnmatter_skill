@@ -181,7 +181,7 @@ See [scripts/README.md](./scripts/README.md) for every command.
 ```text
 .claude-plugin/   plugin and marketplace manifests, and the MCP connection
 skills/           one skill per use case
-references/       rules shared by the skills
+references/       rules and code examples shared by the skills
 scripts/          command-line tool
 assets/           logo
 SKILL.md          standalone version for other agents

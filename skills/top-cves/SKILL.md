@@ -4,7 +4,7 @@ description: List the most important or most recent CVEs with VulnMatter. Use wh
 argument-hint: "[24h | 7d | 30d] [severity | vendor]"
 ---
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results.
+Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results. Start from the code under "Top CVEs of a period" in `${CLAUDE_PLUGIN_ROOT}/references/examples.md`.
 
 # Top CVEs
 

@@ -4,7 +4,7 @@ description: Give an overall picture of the vulnerability landscape with VulnMat
 argument-hint: "[24h | 7d | 30d]"
 ---
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results.
+Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results. Start from the code under "Overview of a period" in `${CLAUDE_PLUGIN_ROOT}/references/examples.md`.
 
 # Overview
 

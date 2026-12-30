@@ -4,7 +4,7 @@ description: Check a project's dependencies for known vulnerabilities with VulnM
 argument-hint: "[path | name==version ...]"
 ---
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results.
+Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call VulnMatter and how to rank and explain results. Start from the code under "Check dependencies" in `${CLAUDE_PLUGIN_ROOT}/references/examples.md`.
 
 # Dependency check
 

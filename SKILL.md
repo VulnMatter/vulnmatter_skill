@@ -218,11 +218,10 @@ Content-Type: application/json
 python3 scripts/vulnmatter.py packages-bulk pymongo==4.6.3 nginx==1.25.1
 ```
 
-The exact response shape (whether it embeds full CVE objects or just CVE
-IDs to resolve via the CVE endpoints below) was not captured while
-confirming this against the project's API collection — verify with a live
-call and update this section once known. Either way, plan to end up with a
-list of CVE IDs per package to feed into the CVE endpoints.
+The response is a `meta` + `data[]` list of full CVE records (see "Two
+response shapes" below), one page at a time. It does not say which package
+each CVE belongs to: compare the record's affected products and versions
+with the packages you sent, or check one package per call.
 
 ### CVEs
 
@@ -368,12 +367,11 @@ The fields that matter most for prioritization live under `prioritizer`
 `versionEndExcluding` / `versionStartExcluding` / `versionEndIncluding`,
 depending on the range).
 
-#### Compact list item (collection endpoints)
+#### Compact list item (`/recent`)
 
-List/collection endpoints — confirmed live for `GET /v1/prioritizer/recent`,
-and expected (not yet individually confirmed) for `/cves`, `/date`, and
-possibly `/packages` and `/search` — wrap results in a `meta` + `data[]`
-envelope, with each item in a flatter shape than the full record above:
+List endpoints wrap results in a `meta` + `data[]` envelope. `/cves`,
+`/date`, `/packages`, `/search` and `/cpesearch` put full records in
+`data[]`. Only `GET /v1/prioritizer/recent` uses this flatter shape:
 
 ```json
 {
@@ -407,10 +405,10 @@ Note the differences from the full record: `priority`, `epss`, and
 `metrics` is a flat `{v31, v2, v30}` of bare CVSS scores rather than the
 full `cvssMetricV31[]` array with vectors and sub-scores. Don't assume a
 field exists in one shape just because it exists in the other — check
-which shape you actually got back (a top-level `meta`/`data` wrapper means
-you're looking at a compact list item; a document with `configurations`
-and `sourceIdentifier` means you're looking at a full record) before
-reading from it.
+which shape you actually got back (an item with a `prioritizer` object is a
+full record; one with `priority` at the top level is a compact item) before
+reading from it. A single-CVE response also comes as `meta` + `data`, with
+the record itself in `data`.
 
 `meta.remainingCredits` reports how many Vuln Matter API credits are left.
 If a scan is about to make a lot of calls and this number is low, mention
@@ -516,11 +514,10 @@ to doing it manually:
 7. **Present findings ordered by remediation priority** (see "How to
    prioritize" below), not by the order packages happened to be listed.
 
-Either way, the response's exact per-package attribution from
-`/v1/prioritizer/packages` is not fully confirmed (see "Status of this
-document") — `scan` degrades gracefully by falling back to a best-effort
-extraction and saying so, rather than inventing a package/CVE link it
-isn't sure of.
+Either way, `/v1/prioritizer/packages` does not say which package each CVE
+belongs to. `scan` lists the CVEs without inventing that link: make the match
+yourself from the affected products and versions, and say when you are not
+sure.
 
 ## Core workflow 2: Proactive Package Change Review
 
@@ -668,8 +665,10 @@ repository-based instructions and make HTTP requests — including but not
 limited to Claude / Claude Code and ChatGPT / Codex. It intentionally does
 not assume:
 
-- a specific MCP server (MCP is not required for this version of the
-  skill; it may be added later as an additional integration path),
+- a specific MCP server. This file works with the script or plain HTTP. In
+  Claude Code, install the plugin instead: it connects to the VulnMatter MCP
+  server and its skills use `search` and `execute` (see
+  `references/guide.md` and `references/examples.md`),
 - a universal filesystem-watcher or package-manager hook — the change-
   triggered behavior (workflow/trigger 3) only applies where the host
   agent can actually observe the dependency change.
@@ -685,14 +684,7 @@ instructions are packaged/invoked for that platform.
 
 ## Status of this document
 
-Auth (header name, base URL) and the endpoint list above are confirmed
-against the project's own Vuln Matter Postman collection (`Server > New`).
-Still open, per the project's next-steps list: the exact response schema
-for `packages` (only the CVE-record schema above is confirmed live), and
-worked examples under `examples/`. There is also a `Server > Legacy`
-variant of the single-CVE lookup (`/v1/prioritizer/?cve=...` as a query
-param rather than a path param) and a `Local` folder pointed at
-`http://127.0.0.1:8000` for local development against a self-hosted
-instance — both omitted above since the public skill should target the
-hosted `New` endpoints unless a developer explicitly configures a
-self-hosted base URL.
+The endpoints above were checked on 2026-12-30 against the API's published
+OpenAPI document (`https://api.vulnmatter.com/docs/openapi.json`). The
+response shapes come from the API's source code and one live `/recent`
+response. To use a self-hosted instance, set `VULNMATTER_BASE_URL`.

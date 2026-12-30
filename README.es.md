@@ -181,7 +181,7 @@ Todos los comandos están en [scripts/README.md](./scripts/README.md) (en inglé
 ```text
 .claude-plugin/   manifiestos del plugin y del marketplace, y la conexión MCP
 skills/           un skill por caso de uso
-references/       reglas que comparten los skills
+references/       reglas y ejemplos de código que comparten los skills
 scripts/          herramienta de línea de comandos
 assets/           logo
 SKILL.md          versión independiente para otros agentes
