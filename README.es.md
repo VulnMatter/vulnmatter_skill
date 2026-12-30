@@ -17,7 +17,7 @@ El plugin de VulnMatter conecta a Claude con la inteligencia de vulnerabilidades
 
 Incluye dos cosas:
 
-- **La conexión** con el servidor MCP de VulnMatter, que expone la API de VulnMatter como herramientas
+- **La conexión** con el servidor MCP de VulnMatter, que le da a Claude toda la API de VulnMatter con dos herramientas: `search`, para encontrar una operación, y `execute`, para llamarla
 - **Ocho skills**, uno por caso de uso, que le indican a Claude qué operaciones usar y cómo leer los resultados
 
 ## Instalación
@@ -51,7 +51,7 @@ Para cambiar la clave más adelante, ejecuta `/plugin configure vulnmatter@vulnm
 | Consulta de CVE | Entender un CVE u ordenar una lista para corregirla | `/vulnmatter:cve-lookup CVE-2024-22443` |
 | Búsqueda de producto | Saber si un producto o una versión está afectada | `/vulnmatter:product-search apache http_server 2.4.58` |
 | Revisión de dependencias | Revisar los paquetes de tu proyecto | `/vulnmatter:dependency-check` |
-| Actividad de amenazas | Ver qué se está explotando, quién lo hace y dónde se ha visto | `/vulnmatter:threat-activity CVE-2024-31971` |
+| Actividad de amenazas | Ver qué se está explotando y las señales de explotación de un CVE | `/vulnmatter:threat-activity CVE-2024-31971` |
 | Reporte | Preparar un reporte para tu equipo o la gerencia | `/vulnmatter:report CVE-2025-61772 CVE-2025-61771` |
 
 No hace falta usar los comandos. Claude elige el skill según lo que pidas, y revisa las dependencias por su cuenta la primera vez que trabaja en un proyecto que las tiene.
@@ -120,8 +120,9 @@ El CVSS por sí solo no decide el orden. Claude mira estas señales, en este ord
 
 1. **CISA KEV**: se sabe que la vulnerabilidad se ha explotado
 2. **Prioridad de VulnMatter**: `1+` y `1` son lo más urgente, `4` lo menos urgente, y `0` significa que aún no tiene puntaje
-3. **EPSS**: la probabilidad de explotación
-4. **CVSS**: la severidad si se llega a explotar
+3. **Puntaje de VulnMatter**: de 0 a 100, ordena los CVE con la misma prioridad
+4. **EPSS**: la probabilidad de explotación
+5. **CVSS**: la severidad si se llega a explotar
 
 También considera tu versión y cómo usa el paquete tu proyecto, e indica qué partes son su propia evaluación.
 

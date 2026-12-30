@@ -17,7 +17,7 @@ The VulnMatter plugin connects Claude to VulnMatter's vulnerability intelligence
 
 It bundles two things:
 
-- **The connection** to the VulnMatter MCP server, which exposes the VulnMatter API as tools
+- **The connection** to the VulnMatter MCP server, which gives Claude the whole VulnMatter API through two tools: `search`, to find an operation, and `execute`, to call it
 - **Eight skills**, one per use case, that tell Claude which operations to use and how to read the results
 
 ## Install
@@ -51,7 +51,7 @@ To change the key later, run `/plugin configure vulnmatter@vulnmatter`.
 | CVE lookup | Understand a CVE, or put a list in fixing order | `/vulnmatter:cve-lookup CVE-2024-22443` |
 | Product search | Check if a product or version is affected | `/vulnmatter:product-search apache http_server 2.4.58` |
 | Dependency check | Review your project's packages | `/vulnmatter:dependency-check` |
-| Threat activity | See what is being exploited, by whom and where it was seen | `/vulnmatter:threat-activity CVE-2024-31971` |
+| Threat activity | See what is being exploited, and the exploitation signals of a CVE | `/vulnmatter:threat-activity CVE-2024-31971` |
 | Report | Prepare a report for your team or management | `/vulnmatter:report CVE-2025-61772 CVE-2025-61771` |
 
 You don't need the commands. Claude picks the skill from what you ask, and it checks dependencies on its own the first time it works in a project that has them.
@@ -120,8 +120,9 @@ CVSS alone does not decide the order. Claude looks at these signals, in this ord
 
 1. **CISA KEV**: the vulnerability is known to be exploited
 2. **VulnMatter priority**: `1+` and `1` are the most urgent, `4` the least, and `0` means not scored yet
-3. **EPSS**: the probability of exploitation
-4. **CVSS**: the severity if it is exploited
+3. **VulnMatter score**: from 0 to 100, orders the CVEs that share a priority
+4. **EPSS**: the probability of exploitation
+5. **CVSS**: the severity if it is exploited
 
 It also considers your version and how your project uses the package, and says which parts are its own assessment.
 

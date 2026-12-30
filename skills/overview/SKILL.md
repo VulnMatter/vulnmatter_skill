@@ -10,12 +10,15 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call Vu
 
 Request: $ARGUMENTS
 
-Default to `7d`. Make these calls for the same period, in parallel if possible:
+Default to `7d`. Make these calls for the same period in one `execute`, with `Promise.all`:
 
-1. Trends of new CVEs by severity
-2. Trends of new CVEs by vendor
-3. CVEs with known exploitation
-4. Recently published CVEs
+1. `/trends` with `group_by: "severity"`
+2. `/facets` with `group_by: "vendor"`, for the most affected vendors
+3. `/cves` with `date_from` and `kev: true`, for the exploited ones
+4. `/cves` with `date_from`, `sort: "priority_desc"` and `include: "signals"`, for the ones to fix first
+5. `/cves` with `date_from`, `priority: "1"` and `per_page: 1`: `meta.totalResults` is the count
+
+Catch the error of each call, so that one failure does not lose the others.
 
 Then answer with:
 

@@ -191,17 +191,20 @@ params are shown in `{braces}`; query params are shown as `?key=value`.
 Check one package/version quickly:
 
 ```http
-GET /v1/prioritizer/packages?packages=pymongo==4.6.1&page=1&per_page=100
+POST /v1/prioritizer/packages?page=1&per_page=100
+Content-Type: application/json
+
+{"packages": "pymongo==4.6.1"}
 ```
 ```bash
 python3 scripts/vulnmatter.py packages pymongo==4.6.1
 ```
 
-Check multiple packages at once (preferred for a full manifest review) —
-`v2`, `POST`, JSON body:
+Check multiple packages at once (preferred for a full manifest review)
+with the same endpoint and a list:
 
 ```http
-POST /v2/prioritizer/packages?page=1&per_page=100
+POST /v1/prioritizer/packages?page=1&per_page=100
 Content-Type: application/json
 
 {
@@ -241,9 +244,9 @@ python3 scripts/vulnmatter.py cves CVE-2025-61772 CVE-2025-61771 CVE-2025-59830
 ```
 
 Optional query params for narrowing (all can be combined): `severity`
-(e.g. `MEDIUM,CRITICAL`), `exploit` (`true`/`false`), `epss_min`, `date_from`
-/ `date_to` (ISO timestamps), `actor_id` (threat-actor ID), `page`,
-`per_page`.
+(e.g. `MEDIUM,CRITICAL`), `epss_min`, `date_from` / `date_to` (ISO
+timestamps), `page`, `per_page`. `exploit` is accepted but does not filter
+anything: to find exploited CVEs, look at `cisa_kev` in the results.
 
 Score only (lighter-weight than the full record, when you just need the
 priority signal):
@@ -283,7 +286,6 @@ Not core to the four workflows below, but useful for broader questions
 GET /v1/prioritizer/recent?time_range=7d&page=1&per_page=50
 GET /v1/prioritizer/date?pubStartDate=2021-08-04T00:00:00.000&pubEndDate=2021-10-22T00:00:00.000
 GET /v1/prioritizer/trends?metric=new_cves&time_range=90d&group_by=priority
-GET /v1/sighting/?page=1&per_page=1000&vuln_id=CVE-2024-31971
 ```
 
 `trends`'s `group_by` accepts at least `priority`, `severity`, `vendor`,
@@ -484,7 +486,7 @@ manifests across Python (`requirements.txt`, `poetry.lock`), Node/npm
 (`package-lock.json`, `yarn.lock`, `package.json` as a last resort), and
 .NET (`packages.lock.json`, `*.csproj`, `packages.config`), extracts
 concrete package/version pairs (preferring lockfiles over loose ranges),
-batches them against `POST /v2/prioritizer/packages`, and prints the
+batches them against `POST /v1/prioritizer/packages`, and prints the
 results already ordered by priority (see "How to prioritize"). Run it with
 `--json` to get structured output to build the explanation from, rather
 than parsing its printed text. If it reports packages as "approximate"
@@ -501,10 +503,9 @@ to doing it manually:
    lockfiles (`package-lock.json`, `poetry.lock`, `Gemfile.lock`, etc.) over
    loose version ranges in the manifest, since Vuln Matter needs a concrete
    version to check.
-3. **Query Vuln Matter for package findings** — use `POST /v2/prioritizer/packages`
+3. **Query Vuln Matter for package findings** — use `POST /v1/prioritizer/packages`
    with the full list in one call when checking a whole manifest; use the
-   `GET /v1/prioritizer/packages` single-package form for a quick one-off
-   check.
+   single-package form for a quick one-off check.
 4. **Collect the CVE IDs** referenced in the package findings.
 5. **Query Vuln Matter's CVE prioritization** for those IDs via
    `GET /v1/prioritizer/cves?ids=...` (or `GET /v1/prioritizer/{cve_id}` one
@@ -516,7 +517,7 @@ to doing it manually:
    prioritize" below), not by the order packages happened to be listed.
 
 Either way, the response's exact per-package attribution from
-`/v2/prioritizer/packages` is not fully confirmed (see "Status of this
+`/v1/prioritizer/packages` is not fully confirmed (see "Status of this
 document") — `scan` degrades gracefully by falling back to a best-effort
 extraction and saying so, rather than inventing a package/CVE link it
 isn't sure of.

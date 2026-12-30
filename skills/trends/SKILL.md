@@ -13,9 +13,9 @@ Request: $ARGUMENTS
 1. Choose the options. Defaults: metric `new_cves`, range `30d`, grouped by `severity`.
    - Range: `24h`, `7d`, `30d`, `90d`
    - Group: `severity`, `priority`, `vendor`, `cna`, `ecosystem`
-   - Other metrics, if the tool accepts them: `exploit_mentions`, `avg_epss`
-2. Call the trends operation. Time groupings return `series` with one entry per interval. Grouping by vendor returns `vendors` with a `cve_count` each.
-3. Add up the series for totals, and compare the first and second half of the period for direction. The last interval may be incomplete, so do not read a drop into it.
+   - Other metric: `avg_epss`, without a group. `exploit_mentions` has no data and always returns 0.
+2. Call `/trends`. It returns `series`, one entry per interval: `date` plus a count per group, or `value` without a group. For `vendor` and `ecosystem`, each entry has only its own top 10, so do not add them up: take the totals from `/facets` with the same `group_by` and `time_range`. With `priority`, `1+` includes the CVEs of priority 1.
+3. For severity and priority, add up the series for totals, and compare the first and second half of the period for direction. The last interval may be incomplete, so do not read a drop into it.
 
 Answer with the direction and total first, then a table. Draw a chart if the app can show one: stacked bars over time for severity, horizontal bars for vendors.
 

@@ -510,7 +510,7 @@ def cmd_scan(args):
         page = 1
         while True:
             try:
-                response = _request("POST", "/v2/prioritizer/packages",
+                response = _request("POST", "/v1/prioritizer/packages",
                                     params={"page": page, "per_page": 100}, body=body)
             except SystemExit:
                 if not findings:
@@ -611,8 +611,8 @@ def cmd_packages(args):
         sys.stderr.write("Usage: vulnmatter.py packages NAME==VERSION [...]\n")
         sys.exit(2)
     packages = ",".join(args)
-    _print(_request("GET", "/v1/prioritizer/packages",
-                     params={"packages": packages, "page": 1, "per_page": 100}))
+    _print(_request("POST", "/v1/prioritizer/packages",
+                     params={"page": 1, "per_page": 100}, body={"packages": packages}))
 
 
 def cmd_packages_bulk(args):
@@ -623,7 +623,7 @@ def cmd_packages_bulk(args):
     for token in args:
         name, version = _split_name_version(token)
         pkgs.append({"name": name, "version": version})
-    _print(_request("POST", "/v2/prioritizer/packages",
+    _print(_request("POST", "/v1/prioritizer/packages",
                      params={"page": 1, "per_page": 100}, body={"packages": pkgs}))
 
 

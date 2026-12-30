@@ -22,9 +22,10 @@ Request: $ARGUMENTS
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/vulnmatter.py" manifest <path>`
 2. Read all three parts of the output: `packages`, `unpinned` (no exact version) and `unsupported_files`. For unsupported files, read the lockfile yourself and extract names and exact versions.
 3. If there are no dependency files, stay silent unless the user asked.
-4. Send the packages to VulnMatter in bulk, in batches of 50, and fetch every page.
-5. If findings come back as bare CVE IDs, look those CVEs up together.
-6. Match each CVE to its package. If the response does not make the match clear, compare it with the affected versions, and say when a match is uncertain.
+4. Check them with `vulnmatter.analyzeInventory`, one `execute` per batch of 20 packages. Send `ecosystem` as `pypi` for the script's `python`, `npm` for `node` and `nuget` for `.net`. Each package costs one credit, or up to two for npm scopes (`@scope/name`) and Maven. Above 100 packages, say how many credits it will take before starting, or send up to 100 per batch with `mode: "batch"`: one credit per batch, but the CVEs come without their package.
+5. Read `summary.mode` in each answer. With `per_item`, `results[]` gives the CVEs of each package. With `batch`, match each CVE to its package yourself by comparing it with the affected versions.
+6. A `matched_as` that differs from the package's name is an uncertain match: say so. Name anything in `errors` as not checked. A package with exactly 50 CVEs, or a batch with 200, was cut: get the rest with `POST /v1/prioritizer/packages` and its pages.
+7. Get the signals of the CVEs found with one `/cves` call: `ids`, `include: "signals"`, `sort: "priority_desc"`.
 
 ## Answer
 

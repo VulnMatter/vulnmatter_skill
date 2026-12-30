@@ -11,13 +11,13 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/guide.md` first. It covers how to call Vu
 Request: $ARGUMENTS
 
 1. Set the time range: `24h`, `7d` or `30d`. Default to `7d`.
-2. Get recently published CVEs. If the user wants a severity, exploited only, a minimum EPSS or a date range, use the operation that filters on the server.
+2. Call `/cves` with `date_from`, `sort: "priority_desc"` and `include: "signals"`, plus the user's filters: `severity`, `kev`, `epss_min`, `vendor`, `date_to`. The API sorts the whole period, so the first page is the real top. For "latest" or "what is new", use `sort: "published_desc"`.
 3. Rank with the shared rules and show the top 10 unless asked for another number.
 
-VulnMatter has no "how common" count for a CVE. For "most common" CVEs, rank by exploitation (KEV, then priority, then EPSS) and say so in one line. For the most affected vendors, use the trends operation grouped by vendor.
+VulnMatter has no "how common" count for a CVE. For "most common" CVEs, rank by exploitation (KEV, then priority, then EPSS) and say so in one line. For the most affected vendors, use `/facets` with `group_by: "vendor"`.
 
 New CVEs are often unscored. If most results are, say so and list them separately instead of ranking them last.
 
-Ranking only the first page is not a ranking of the period. Use server filters to narrow the set, or fetch all pages if they are few; otherwise state how many of the total you ranked.
+State how many CVEs the period has (`meta.totalResults`).
 
-Answer with a table: CVE, product, what it allows in a few words, KEV, priority, EPSS, CVSS, published.
+Answer with a table: CVE, product, what it allows in a few words, KEV, priority and score, EPSS, CVSS, published.
